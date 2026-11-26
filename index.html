@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسبحة إلكترونية - تصميم وردي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            rosePrimary: '#C84B78',
+            roseContainer: '#FCE4EC',
+            roseOnContainer: '#4A1025',
+            roseDarkPrimary: '#F48FB1',
+            roseDarkContainer: '#4D1B2D',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* إخفاء شريط التمرير مع الإبقاء على قابلية التمرير لشرائح الأذكار */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* تأثير التموج الوردي Material Ripple */
+    .ripple-effect {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: ripple-anim 0.6s linear;
+      background-color: rgba(200, 75, 120, 0.28);
+      pointer-events: none;
+    }
+    .dark .ripple-effect {
+      background-color: rgba(244, 143, 177, 0.25);
+    }
+
+    @keyframes ripple-anim {
+      to {
+        transform: scale(3.5);
+        opacity: 0;
+      }
+    }
+
+    /* نبضة لطيفة للزر عند الضغط */
+    @keyframes tap-pulse {
+      0% { transform: scale(1); }
+      45% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+    .animate-tap {
+      animation: tap-pulse 0.18s ease-out;
+    }
+
+    /* اهتزاز بصري خفيف يحاكي الـ Haptic Feedback على الشاشة */
+    @keyframes micro-vibe {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    .animate-vibe {
+      animation: micro-vibe 0.14s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-[#FDF5F8] dark:bg-[#160F12] text-[#2A151D] dark:text-[#F5E1E8] font-sans min-h-screen flex items-center justify-center p-0 sm:p-4 transition-colors duration-300 select-none">
+
+  <!-- إطار يحاكي شاشة الهاتف بتصميم Material 3 -->
+  <div id="phoneFrame" class="w-full sm:max-w-[410px] min-h-screen sm:min-h-[760px] sm:max-h-[840px] bg-[#FFF9FB] dark:bg-[#1D1317] sm:rounded-[34px] sm:shadow-2xl sm:border sm:border-rosePrimary/10 dark:sm:border-white/10 flex flex-col justify-between overflow-hidden relative transition-colors duration-300">
+
+    <!-- 1. الشريط العلوي (AppBar) -->
+    <header class="px-4 pt-5 pb-3 flex items-center justify-between bg-[#FFF9FB]/90 dark:bg-[#1D1317]/90 backdrop-blur-md z-10">
+      <div class="flex items-center gap-0.5">
+        <!-- زر تبديل الوضع الليلي/النهاري -->
+        <button id="themeToggleBtn" title="تبديل الوضع الليلي" class="p-2.5 rounded-full hover:bg-rosePrimary/10 dark:hover:bg-white/10 transition active:scale-90 text-gray-700 dark:text-gray-200">
+          <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+          </svg>
+          <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/>
+            <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </button>
+
+        <!-- زر تفعيل/إيقاف صوت النقرة -->
+        <button id="soundToggleBtn" title="تفعيل أو إيقاف الصوت" class="p-2.5 rounded-full hover:bg-rosePrimary/10 dark:hover:bg-white/10 transition active:scale-90 text-rosePrimary dark:text-roseDarkPrimary">
+          <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="soundOffIcon" class="w-5 h-5 hidden text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <h1 class="text-lg font-bold tracking-tight text-[#2A151D] dark:text-[#F5E1E8]">
+        مسبحة إلكترونية
+      </h1>
+
+      <div class="flex items-center gap-0.5">
+        <!-- زر تفعيل/إيقاف الاهتزاز -->
+        <button id="vibeToggleBtn" title="تفعيل أو إيقاف الاهتزاز" class="p-2.5 rounded-full hover:bg-rosePrimary/10 dark:hover:bg-white/10 transition active:scale-90 text-rosePrimary dark:text-roseDarkPrimary">
+          <svg id="vibeOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="7" y="4" width="10" height="16" rx="2"/>
+            <path stroke-linecap="round" d="M3 8v8M21 8v8"/>
+          </svg>
+          <svg id="vibeOffIcon" class="w-5 h-5 hidden text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="7" y="4" width="10" height="16" rx="2"/>
+            <path stroke-linecap="round" d="M3 3l18 18"/>
+          </svg>
+        </button>
+
+        <!-- زر (+) لإضافة ذكر جديد -->
+        <button id="openAddModalBtn" title="إضافة ذكر جديد" class="p-2.5 rounded-full hover:bg-rosePrimary/10 dark:hover:bg-white/10 transition active:scale-90 text-gray-700 dark:text-gray-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 flex flex-col px-4 pb-5 overflow-y-auto">
+      
+      <!-- 2. شريط الأذكار الأفقي (ChoiceChips) -->
+      <div id="chipsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
+        <!-- يتم توليد الشرائح ديناميكياً هنا -->
+      </div>
+
+      <!-- 3. بطاقة معلومات الدورة والهدف -->
+      <div class="mt-3 bg-[#F9EDF2] dark:bg-[#291B21] rounded-2xl px-4 py-3.5 flex items-center justify-between text-xs sm:text-sm font-semibold shadow-xs border border-rosePrimary/10 dark:border-white/5">
+        <div class="flex flex-col items-center flex-1 border-l border-rosePrimary/15 dark:border-white/10">
+          <span class="text-gray-500 dark:text-gray-400 text-[11px] mb-0.5">الهدف</span>
+          <span id="targetDisplay" class="text-rosePrimary dark:text-roseDarkPrimary text-base font-bold">33</span>
+        </div>
+        <div class="flex flex-col items-center flex-1 border-l border-rosePrimary/15 dark:border-white/10">
+          <span class="text-gray-500 dark:text-gray-400 text-[11px] mb-0.5">الدورة الحالية</span>
+          <span id="currentRoundDisplay" class="text-gray-800 dark:text-gray-100 text-base font-bold">0</span>
+        </div>
+        <div class="flex flex-col items-center flex-1">
+          <span class="text-gray-500 dark:text-gray-400 text-[11px] mb-0.5">الدورات المكتملة</span>
+          <span id="completedRoundsDisplay" class="text-rosePrimary dark:text-roseDarkPrimary text-base font-bold">0</span>
+        </div>
+      </div>
+
+      <!-- إشعار لحظي (Toast) عند إتمام دورة -->
+      <div class="h-9 flex items-center justify-center mt-2">
+        <div id="roundToast" class="opacity-0 scale-95 transition-all duration-300 bg-rosePrimary dark:bg-roseDarkPrimary text-white dark:text-[#3B0C1D] text-xs font-bold px-4 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
+          <span>🌸</span>
+          <span id="roundToastText">أتممت دورة جديدة!</span>
+        </div>
+      </div>
+
+      <!-- 4. زر التسبيح الدائري الكبير في المنتصف -->
+      <div class="flex-1 flex flex-col items-center justify-center my-2">
+        <button id="tasbihCircleBtn" type="button" aria-label="اضغط للتسبيح"
+          class="relative overflow-hidden w-60 h-60 sm:w-64 sm:h-64 rounded-full bg-roseContainer dark:bg-roseDarkContainer shadow-[0_14px_36px_rgba(200,75,120,0.22)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] border-4 border-rosePrimary/15 dark:border-roseDarkPrimary/20 flex flex-col items-center justify-center cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-rosePrimary/30">
+          
+          <!-- نص الذكر الحالي -->
+          <span id="dhikrTitleDisplay" class="text-base sm:text-lg font-bold text-roseOnContainer dark:text-[#FAD7E3] px-5 text-center line-clamp-2 leading-snug">
+            سبحان الله
+          </span>
+
+          <!-- العدّاد الإجمالي الكبير -->
+          <span id="totalCountDisplay" class="text-6xl sm:text-7xl font-extrabold text-rosePrimary dark:text-roseDarkPrimary my-2 tabular-nums tracking-tight">
+            0
+          </span>
+
+          <!-- عبارة إرشادية -->
+          <span class="text-xs font-medium text-roseOnContainer/70 dark:text-[#FAD7E3]/70">
+            اضغط للتسبيح (أو مسافة)
+          </span>
+        </button>
+
+        <!-- 5. شريط التقدم الخطي (LinearProgressIndicator) -->
+        <div class="w-full max-w-[280px] mt-7">
+          <div class="flex justify-between text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5 px-1">
+            <span>تقدم الدورة الحالية</span>
+            <span id="progressPercentText">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#F4DCE5] dark:bg-[#36222A] rounded-full overflow-hidden">
+            <div id="progressBarFill" class="h-full bg-rosePrimary dark:bg-roseDarkPrimary rounded-full transition-all duration-200 ease-out" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. زر تصفير العدّاد الحالي -->
+      <div class="pt-2 flex justify-center">
+        <button id="openResetModalBtn" type="button"
+          class="flex items-center gap-2 px-5 py-2.5 rounded-full border border-rosePrimary/30 dark:border-roseDarkPrimary/30 text-rosePrimary dark:text-roseDarkPrimary hover:bg-rosePrimary/10 dark:hover:bg-roseDarkPrimary/10 disabled:opacity-40 disabled:pointer-events-none text-sm font-bold transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>تصفير العدّاد الحالي</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- نافذة تأكيد تصفير العدّاد (AlertDialog) -->
+    <div id="resetModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+      <div class="bg-[#FFF9FB] dark:bg-[#25181D] w-full max-w-[330px] rounded-3xl p-6 shadow-2xl border border-rosePrimary/10 dark:border-white/10 transform transition-all">
+        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-2">تصفير العدّاد</h2>
+        <p id="resetModalDesc" class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-6">
+          هل تريد تصفير عدّاد "سبحان الله"؟
+        </p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-full text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition">
+            إلغاء
+          </button>
+          <button id="confirmResetBtn" type="button" class="px-5 py-2 rounded-full text-sm font-bold bg-rosePrimary dark:bg-roseDarkPrimary text-white dark:text-[#3B0C1D] hover:opacity-90 transition">
+            تصفير
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة إضافة ذكر جديد (Add Dhikr Dialog) -->
+    <div id="addModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+      <div class="bg-[#FFF9FB] dark:bg-[#25181D] w-full max-w-[350px] rounded-3xl p-6 shadow-2xl border border-rosePrimary/10 dark:border-white/10">
+        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4">إضافة ذكر جديد</h2>
+        
+        <form id="addDhikrForm" class="space-y-4">
+          <div>
+            <label for="dhikrInput" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">نص الذكر</label>
+            <input id="dhikrInput" type="text" required placeholder="مثال: اللهم صلِّ على محمد"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1D1317] border border-gray-300 dark:border-white/15 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-rosePrimary dark:focus:border-roseDarkPrimary" />
+          </div>
+
+          <div>
+            <label for="targetSelect" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">هدف الدورة</label>
+            <select id="targetSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1D1317] border border-gray-300 dark:border-white/15 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-rosePrimary dark:focus:border-roseDarkPrimary">
+              <option value="33">33 تسبيحة</option>
+              <option value="100">100 تسبيحة</option>
+              <option value="1000">1000 تسبيحة</option>
+              <option value="custom">هدف مخصص...</option>
+            </select>
+          </div>
+
+          <div id="customTargetWrapper" class="hidden">
+            <label for="customTargetInput" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">أدخل الهدف المخصص</label>
+            <input id="customTargetInput" type="number" min="1" max="100000" value="50"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1D1317] border border-gray-300 dark:border-white/15 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-rosePrimary dark:focus:border-roseDarkPrimary" />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button id="cancelAddBtn" type="button" class="px-4 py-2 rounded-full text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition">
+              إلغاء
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-full text-sm font-bold bg-rosePrimary dark:bg-roseDarkPrimary text-white dark:text-[#3B0C1D] hover:opacity-90 transition">
+              إضافة
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // مفاتيح التخزين المحلي (localStorage)
+    const STORAGE_KEYS = {
+      ITEMS: 'tasbih_pink_items_v1',
+      SELECTED_INDEX: 'tasbih_pink_selected_v1',
+      VIBRATION: 'tasbih_pink_vibration_v1',
+      SOUND: 'tasbih_pink_sound_v1',
+      DARK_MODE: 'tasbih_pink_dark_v1'
+    };
+
+    // الأذكار الافتراضية
+    const DEFAULT_ITEMS = [
+      { id: '1', title: 'سبحان الله', target: 33, count: 0, isDefault: true },
+      { id: '2', title: 'الحمد لله', target: 33, count: 0, isDefault: true },
+      { id: '3', title: 'الله أكبر', target: 33, count: 0, isDefault: true },
+      { id: '4', title: 'لا إله إلا الله', target: 100, count: 0, isDefault: true },
+      { id: '5', title: 'أستغفر الله', target: 100, count: 0, isDefault: true }
+    ];
+
+    // حالة التطبيق
+    let state = {
+      items: [],
+      selectedIndex: 0,
+      vibrationEnabled: true,
+      soundEnabled: true,
+      darkMode: false
+    };
+
+    let toastTimeout = null;
+    let audioCtx = null;
+
+    // عناصر الواجهة
+    const chipsContainer = document.getElementById('chipsContainer');
+    const targetDisplay = document.getElementById('targetDisplay');
+    const currentRoundDisplay = document.getElementById('currentRoundDisplay');
+    const completedRoundsDisplay = document.getElementById('completedRoundsDisplay');
+    const dhikrTitleDisplay = document.getElementById('dhikrTitleDisplay');
+    const totalCountDisplay = document.getElementById('totalCountDisplay');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const progressPercentText = document.getElementById('progressPercentText');
+    const tasbihCircleBtn = document.getElementById('tasbihCircleBtn');
+    const openResetModalBtn = document.getElementById('openResetModalBtn');
+    const phoneFrame = document.getElementById('phoneFrame');
+
+    // أزرار الشريط العلوي
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const moonIcon = document.getElementById('moonIcon');
+    const sunIcon = document.getElementById('sunIcon');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundOnIcon = document.getElementById('soundOnIcon');
+    const soundOffIcon = document.getElementById('soundOffIcon');
+    const vibeToggleBtn = document.getElementById('vibeToggleBtn');
+    const vibeOnIcon = document.getElementById('vibeOnIcon');
+    const vibeOffIcon = document.getElementById('vibeOffIcon');
+    const openAddModalBtn = document.getElementById('openAddModalBtn');
+
+    // نوافذ الحوار
+    const resetModal = document.getElementById('resetModal');
+    const resetModalDesc = document.getElementById('resetModalDesc');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+    const addModal = document.getElementById('addModal');
+    const addDhikrForm = document.getElementById('addDhikrForm');
+    const dhikrInput = document.getElementById('dhikrInput');
+    const targetSelect = document.getElementById('targetSelect');
+    const customTargetWrapper = document.getElementById('customTargetWrapper');
+    const customTargetInput = document.getElementById('customTargetInput');
+    const cancelAddBtn = document.getElementById('cancelAddBtn');
+
+    const roundToast = document.getElementById('roundToast');
+    const roundToastText = document.getElementById('roundToastText');
+
+    // توليد صوت نقرة ناعم باستخدام Web Audio API دون ملفات خارجية
+    function playClickSound(isMilestone = false) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const now = audioCtx.currentTime;
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isMilestone ? 880 : 620, now);
+        osc.frequency.exponentialRampToValueAtTime(isMilestone ? 1174 : 320, now + 0.055);
+
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } catch (e) {
+        // تجاهل قيود الصوت في بعض المتصفحات
+      }
+    }
+
+    // تحميل البيانات المحفوظة
+    function loadState() {
+      try {
+        const savedItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
+        const savedIndex = localStorage.getItem(STORAGE_KEYS.SELECTED_INDEX);
+        const savedVibe = localStorage.getItem(STORAGE_KEYS.VIBRATION);
+        const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND);
+        const savedDark = localStorage.getItem(STORAGE_KEYS.DARK_MODE);
+
+        state.items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        if (!Array.isArray(state.items) || state.items.length === 0) {
+          state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        }
+
+        const parsedIdx = Number(savedIndex || 0);
+        state.selectedIndex = Math.max(0, Math.min(parsedIdx, state.items.length - 1));
+        state.vibrationEnabled = savedVibe !== null ? savedVibe === 'true' : true;
+        state.soundEnabled = savedSound !== null ? savedSound === 'true' : true;
+        state.darkMode = savedDark === 'true';
+      } catch (e) {
+        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.selectedIndex = 0;
+      }
+    }
+
+    // حفظ البيانات في localStorage
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+        localStorage.setItem(STORAGE_KEYS.SELECTED_INDEX, String(state.selectedIndex));
+        localStorage.setItem(STORAGE_KEYS.VIBRATION, String(state.vibrationEnabled));
+        localStorage.setItem(STORAGE_KEYS.SOUND, String(state.soundEnabled));
+        localStorage.setItem(STORAGE_KEYS.DARK_MODE, String(state.darkMode));
+      } catch (e) {
+        // تجاهل أخطاء التخزين في وضع التصفح الخاص
+      }
+    }
+
+    // تطبيق الوضع الليلي/النهاري
+    function applyTheme() {
+      if (state.darkMode) {
+        document.documentElement.classList.add('dark');
+        moonIcon.classList.add('hidden');
+        sunIcon.classList.remove('hidden');
+      } else {
+        document.documentElement.classList.remove('dark');
+        moonIcon.classList.remove('hidden');
+        sunIcon.classList.add('hidden');
+      }
+    }
+
+    // تحديث أيقونة الاهتزاز
+    function applyVibrationIcon() {
+      if (state.vibrationEnabled) {
+        vibeOnIcon.classList.remove('hidden');
+        vibeOffIcon.classList.add('hidden');
+      } else {
+        vibeOnIcon.classList.add('hidden');
+        vibeOffIcon.classList.remove('hidden');
+      }
+    }
+
+    // تحديث أيقونة الصوت
+    function applySoundIcon() {
+      if (state.soundEnabled) {
+        soundOnIcon.classList.remove('hidden');
+        soundOffIcon.classList.add('hidden');
+      } else {
+        soundOnIcon.classList.add('hidden');
+        soundOffIcon.classList.remove('hidden');
+      }
+    }
+
+    // إظهار إشعار لحظي عند إتمام دورة
+    function showRoundToast(roundNumber) {
+      roundToastText.textContent = `أتممت الدورة رقم ${roundNumber} بنجاح!`;
+      roundToast.classList.remove('opacity-0', 'scale-95');
+      roundToast.classList.add('opacity-100', 'scale-100');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        roundToast.classList.remove('opacity-100', 'scale-100');
+        roundToast.classList.add('opacity-0', 'scale-95');
+      }, 2200);
+    }
+
+    // توليد شرائح الأذكار (ChoiceChips)
+    function renderChips() {
+      chipsContainer.innerHTML = '';
+      state.items.forEach((item, index) => {
+        const isSelected = index === state.selectedIndex;
+        const chip = document.createElement('div');
+        chip.className = `flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-all border ${
+          isSelected
+            ? 'bg-roseContainer dark:bg-roseDarkContainer text-roseOnContainer dark:text-[#FAD7E3] border-rosePrimary/40 dark:border-roseDarkPrimary/40 shadow-xs'
+            : 'bg-white dark:bg-[#291B21] text-gray-700 dark:text-gray-300 border-rosePrimary/10 dark:border-white/10 hover:bg-rosePrimary/5 dark:hover:bg-white/5'
+        }`;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = item.title;
+        chip.appendChild(labelSpan);
+
+        if (!item.isDefault) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'حذف الذكر';
+          delBtn.className = 'mr-1 w-4 h-4 rounded-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/15 text-[11px] leading-none';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteCustomDhikr(index);
+          });
+          chip.appendChild(delBtn);
+        }
+
+        chip.addEventListener('click', () => {
+          state.selectedIndex = index;
+          saveState();
+          renderAll();
+        });
+
+        chipsContainer.appendChild(chip);
+      });
+    }
+
+    // حذف ذكر مخصص
+    function deleteCustomDhikr(index) {
+      state.items.splice(index, 1);
+      if (state.selectedIndex >= state.items.length) {
+        state.selectedIndex = Math.max(0, state.items.length - 1);
+      }
+      saveState();
+      renderAll();
+    }
+
+    // تحديث جميع أجزاء الواجهة
+    function renderAll() {
+      const current = state.items[state.selectedIndex];
+      const completedRounds = current.target > 0 ? Math.floor(current.count / current.target) : 0;
+      const currentInRound = current.target > 0 ? current.count % current.target : current.count;
+      const progress = current.target > 0 ? (currentInRound / current.target) * 100 : 0;
+
+      renderChips();
+
+      targetDisplay.textContent = current.target;
+      currentRoundDisplay.textContent = currentInRound;
+      completedRoundsDisplay.textContent = completedRounds;
+
+      dhikrTitleDisplay.textContent = current.title;
+      totalCountDisplay.textContent = current.count;
+
+      progressBarFill.style.width = `${progress.toFixed(1)}%`;
+      progressPercentText.textContent = `${Math.round(progress)}%`;
+
+      openResetModalBtn.disabled = current.count === 0;
+    }
+
+    // إنشاء تأثير تموج Material Ripple داخل الزر الدائري
+    function createRipple(event) {
+      const rect = tasbihCircleBtn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const x = event && event.clientX ? event.clientX - rect.left - size / 2 : rect.width / 2 - size / 2;
+      const y = event && event.clientY ? event.clientY - rect.top - size / 2 : rect.height / 2 - size / 2;
+
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple-effect';
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+
+      tasbihCircleBtn.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove());
+    }
+
+    // تنفيذ التسبيحة
+    function handleIncrement(event) {
+      const current = state.items[state.selectedIndex];
+      current.count += 1;
+
+      const reachedTarget = current.target > 0 && current.count % current.target === 0;
+
+      tasbihCircleBtn.classList.remove('animate-tap');
+      void tasbihCircleBtn.offsetWidth;
+      tasbihCircleBtn.classList.add('animate-tap');
+      createRipple(event);
+
+      playClickSound(reachedTarget);
+
+      if (state.vibrationEnabled) {
+        if (navigator.vibrate) {
+          navigator.vibrate(reachedTarget ? [45, 40, 65] : 22);
+        }
+        phoneFrame.classList.remove('animate-vibe');
+        void phoneFrame.offsetWidth;
+        phoneFrame.classList.add('animate-vibe');
+      }
+
+      if (reachedTarget) {
+        const rounds = Math.floor(current.count / current.target);
+        showRoundToast(rounds);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    // الأحداث التفاعلية
+    tasbihCircleBtn.addEventListener('click', (e) => handleIncrement(e));
+
+    document.addEventListener('keydown', (e) => {
+      const isModalOpen = !resetModal.classList.contains('hidden') || !addModal.classList.contains('hidden');
+      if (!isModalOpen && e.code === 'Space') {
+        e.preventDefault();
+        handleIncrement(null);
+      }
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      applyTheme();
+      saveState();
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      applySoundIcon();
+      saveState();
+      if (state.soundEnabled) playClickSound(false);
+    });
+
+    vibeToggleBtn.addEventListener('click', () => {
+      state.vibrationEnabled = !state.vibrationEnabled;
+      applyVibrationIcon();
+      saveState();
+      if (state.vibrationEnabled && navigator.vibrate) {
+        navigator.vibrate(25);
+      }
+    });
+
+    // نافذة التصفير
+    openResetModalBtn.addEventListener('click', () => {
+      const current = state.items[state.selectedIndex];
+      resetModalDesc.textContent = `هل تريد تصفير عدّاد "${current.title}"؟`;
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+
+    cancelResetBtn.addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+
+    confirmResetBtn.addEventListener('click', () => {
+      state.items[state.selectedIndex].count = 0;
+      saveState();
+      renderAll();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+
+    // نافذة إضافة ذكر جديد
+    openAddModalBtn.addEventListener('click', () => {
+      dhikrInput.value = '';
+      targetSelect.value = '33';
+      customTargetWrapper.classList.add('hidden');
+      addModal.classList.remove('hidden');
+      addModal.classList.add('flex');
+      setTimeout(() => dhikrInput.focus(), 50);
+    });
+
+    cancelAddBtn.addEventListener('click', () => {
+      addModal.classList.add('hidden');
+      addModal.classList.remove('flex');
+    });
+
+    targetSelect.addEventListener('change', () => {
+      if (targetSelect.value === 'custom') {
+        customTargetWrapper.classList.remove('hidden');
+      } else {
+        customTargetWrapper.classList.add('hidden');
+      }
+    });
+
+    addDhikrForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = dhikrInput.value.trim();
+      if (!title) return;
+
+      let target = 33;
+      if (targetSelect.value === 'custom') {
+        const parsedCustom = parseInt(customTargetInput.value, 10);
+        target = parsedCustom > 0 ? parsedCustom : 33;
+      } else {
+        target = parseInt(targetSelect.value, 10) || 33;
+      }
+
+      state.items.push({
+        id: String(Date.now()),
+        title,
+        target,
+        count: 0,
+        isDefault: false
+      });
+      state.selectedIndex = state.items.length - 1;
+
+      saveState();
+      renderAll();
+
+      setTimeout(() => {
+        chipsContainer.scrollLeft = -chipsContainer.scrollWidth;
+      }, 50);
+
+      addModal.classList.add('hidden');
+      addModal.classList.remove('flex');
+    });
+
+    [resetModal, addModal].forEach((modal) => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+    });
+
+    // تهيئة التطبيق عند التحميل
+    loadState();
+    applyTheme();
+    applySoundIcon();
+    applyVibrationIcon();
+    renderAll();
+  </script>
+</body>
+</html>
